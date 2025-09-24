@@ -1,0 +1,104 @@
+server:
+  port: 8083
+
+spring:
+  application:
+    name: account-service
+  datasource:
+    url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:5432/accountdb}
+    username: ${SPRING_DATASOURCE_USERNAME:postgres}
+    password: ${SPRING_DATASOURCE_PASSWORD:postgres}
+    driver-class-name: org.postgresql.Driver
+  jpa:
+    hibernate:
+      ddl-auto: update
+    show-sql: false
+    properties:
+      hibernate:
+        dialect: org.hibernate.dialect.PostgreSQLDialect
+  data:
+    redis:
+      host: localhost
+      port: 6379
+  cache:
+    type: caffeine
+    caffeine:
+      spec: maximumSize=1000,expireAfterWrite=300s
+  kafka:
+    bootstrap-servers: localhost:9092
+    consumer:
+      group-id: account-service-group
+      auto-offset-reset: earliest
+    producer:
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.apache.kafka.common.serialization.StringSerializer
+
+eureka:
+  client:
+    service-url:
+      defaultZone: http://localhost:8761/eureka/
+  instance:
+    prefer-ip-address: true
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: "*"
+  endpoint:
+    health:
+      show-details: always
+
+logging:
+  level:
+    "[com.xypay.account]": DEBUG
+    "[org.springframework.cache]": DEBUG
+    "[org.springframework.kafka]": DEBUG
+    "[org.springframework.security]": DEBUG
+
+# JWT Configuration
+jwt:
+  secret: xypay-account-service-secret-key-2024
+  expiration: 86400000 # 24 hours in milliseconds
+
+# Account Service Configuration
+account:
+  limits:
+    daily-limit: 1000000.00
+    monthly-limit: 5000000.00
+    transaction-limit: 100000.00
+  holds:
+    max-hold-duration-days: 30
+    auto-release-expired: true
+  balance:
+    minimum-balance: 100.00
+    overdraft-limit: 5000.00
+  lifecycle:
+    auto-close-inactive-days: 365
+    auto-freeze-suspicious-days: 30
+
+# Event Configuration
+events:
+  kafka:
+    topics:
+      account-events: account-events
+      balance-events: balance-events
+      hold-events: hold-events
+      limit-events: limit-events
+      lifecycle-events: lifecycle-events
+
+# Security Configuration
+app:
+  security:
+    jwt:
+      secret: xypay-account-service-secret-key-2024
+      expiration: 86400000
+    roles:
+      admin: ADMIN
+      account-manager: ACCOUNT_MANAGER
+      customer-service: CUSTOMER_SERVICE
+      customer: CUSTOMER
+      compliance: COMPLIANCE
+      treasury: TREASURY
+      auditor: AUDITOR
+      analyst: ANALYST

@@ -1,0 +1,98 @@
+server:
+  port: 8091
+
+spring:
+  application:
+    name: compliance-service
+  datasource:
+    url: jdbc:postgresql://localhost:5432/compliancedb
+    username: postgres
+    password: postgres
+    driver-class-name: org.postgresql.Driver
+  jpa:
+    hibernate:
+      ddl-auto: update
+    show-sql: false
+    properties:
+      hibernate:
+        dialect: org.hibernate.dialect.PostgreSQLDialect
+  kafka:
+    bootstrap-servers: localhost:9092
+    consumer:
+      group-id: compliance-service-group
+      auto-offset-reset: earliest
+    producer:
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.apache.kafka.common.serialization.StringSerializer
+  data:
+    redis:
+      host: localhost
+      port: 6379
+      timeout: 2000ms
+
+eureka:
+  client:
+    service-url:
+      defaultZone: http://localhost:8761/eureka/
+  instance:
+    prefer-ip-address: true
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: "*"
+  endpoint:
+    health:
+      show-details: always
+
+logging:
+  level:
+    com.xypay.compliance: DEBUG
+    org.springframework.kafka: DEBUG
+
+# Compliance Service Configuration
+compliance:
+  aml:
+    transaction-threshold: 100000.00
+    daily-threshold: 500000.00
+    monthly-threshold: 2000000.00
+    suspicious-patterns:
+      - "RAPID_SUCCESSIVE_TRANSACTIONS"
+      - "ROUND_AMOUNT_TRANSACTIONS"
+      - "HIGH_VALUE_CASH_TRANSACTIONS"
+      - "CROSS_BORDER_TRANSACTIONS"
+  fraud:
+    risk-factors:
+      - "UNUSUAL_LOCATION"
+      - "UNUSUAL_TIME"
+      - "UNUSUAL_AMOUNT"
+      - "UNUSUAL_FREQUENCY"
+      - "DEVICE_MISMATCH"
+    detection-threshold: 0.7
+    auto-block-threshold: 0.9
+  kyc:
+    verification-levels:
+      - "BASIC"
+      - "ENHANCED"
+      - "DUE_DILIGENCE"
+    document-types:
+      - "PASSPORT"
+      - "NATIONAL_ID"
+      - "DRIVERS_LICENSE"
+      - "UTILITY_BILL"
+      - "BANK_STATEMENT"
+  reporting:
+    basel-iii:
+      capital-adequacy-ratio: 0.08
+      tier-1-capital-ratio: 0.06
+      leverage-ratio: 0.03
+    ifrs-9:
+      expected-loss-provision: 0.01
+      impairment-threshold: 0.05
+  sanctions:
+    screening-sources:
+      - "OFAC"
+      - "EU_SANCTIONS"
+      - "UN_SANCTIONS"
+      - "LOCAL_WATCHLIST"

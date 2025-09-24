@@ -1,0 +1,279 @@
+server:
+  port: 8083
+  servlet:
+    context-path: /loan-service
+
+spring:
+  application:
+    name: loan-service
+  
+  datasource:
+    url: jdbc:postgresql://localhost:5432/loandb
+    username: postgres
+    password: postgres
+    driver-class-name: org.postgresql.Driver
+    hikari:
+      maximum-pool-size: 20
+      minimum-idle: 5
+      connection-timeout: 30000
+      idle-timeout: 600000
+      max-lifetime: 1800000
+
+  jpa:
+    hibernate:
+      ddl-auto: update
+    show-sql: false
+    properties:
+      hibernate:
+        dialect: org.hibernate.dialect.PostgreSQLDialect
+        format_sql: true
+        jdbc:
+          batch_size: 20
+        order_inserts: true
+        order_updates: true
+
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
+    consumer:
+      group-id: loan-service-group
+      auto-offset-reset: earliest
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      value-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+    producer:
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.springframework.kafka.support.serializer.JsonSerializer
+
+  cloud:
+    openfeign:
+      client:
+        config:
+          default:
+            connect-timeout: 5000
+            read-timeout: 10000
+
+eureka:
+  client:
+    service-url:
+      defaultZone: ${EUREKA_SERVER_URL:http://localhost:8761/eureka}
+  instance:
+    prefer-ip-address: true
+    lease-renewal-interval-in-seconds: 30
+    lease-expiration-duration-in-seconds: 90
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics,prometheus
+  endpoint:
+    health:
+      show-details: always
+  metrics:
+    export:
+      prometheus:
+        enabled: true
+
+# Loan Service Configuration
+loan:
+  service:
+    # Interest Calculation
+    interest:
+      calculation:
+        precision: 8
+        rounding: HALF_UP
+        default-method: REDUCING_BALANCE
+    
+    # Credit Scoring
+    credit:
+      scoring:
+        min-score: 300
+        max-score: 850
+        approval-threshold: 650
+        auto-approval-threshold: 750
+    
+    # Risk Assessment
+    risk:
+      assessment:
+        low-threshold: 30
+        medium-threshold: 60
+        high-threshold: 80
+        very-high-threshold: 90
+    
+    # Workflow
+    workflow:
+      auto-process: true
+      timeout-hours: 24
+      stages:
+        initial-review:
+          due-days: 1
+          auto-process: true
+        document-verification:
+          due-days: 3
+          auto-process: false
+        credit-assessment:
+          due-days: 2
+          auto-process: true
+        risk-assessment:
+          due-days: 2
+          auto-process: true
+        final-approval:
+          due-days: 1
+          auto-process: false
+        disbursement:
+          due-days: 1
+          auto-process: false
+    
+    # Repayment
+    repayment:
+      grace-period-days: 7
+      late-fee-rate: 0.01
+      early-penalty-rate: 0.02
+      auto-mark-overdue: true
+    
+    # Products
+    products:
+      default-grace-period: 7
+      max-tenure-months: 60
+      min-tenure-months: 1
+      max-loan-amount: 10000000
+      min-loan-amount: 1000
+
+# Credit Bureau Integration
+credit:
+  bureau:
+    api:
+      url: ${CREDIT_BUREAU_API_URL:https://api.creditbureau.com}
+      key: ${CREDIT_BUREAU_API_KEY:}
+      timeout: 30000
+      retry-attempts: 3
+      retry-delay: 1000
+
+# External Services
+external:
+  services:
+    customer-service:
+      url: ${CUSTOMER_SERVICE_URL:http://localhost:8081}
+    account-service:
+      url: ${ACCOUNT_SERVICE_URL:http://localhost:8082}
+    treasury-service:
+      url: ${TREASURY_SERVICE_URL:http://localhost:8084}
+    notification-service:
+      url: ${NOTIFICATION_SERVICE_URL:http://localhost:8085}
+
+# Security
+security:
+  jwt:
+    secret: ${JWT_SECRET:xypay-loan-service-secret-key}
+    expiration: 86400000 # 24 hours
+    refresh-expiration: 604800000 # 7 days
+
+# Logging
+logging:
+  level:
+    com.xypay.loan: DEBUG
+    org.springframework.kafka: INFO
+    org.hibernate.SQL: DEBUG
+    org.hibernate.type.descriptor.sql.BasicBinder: TRACE
+  pattern:
+    console: "%d{yyyy-MM-dd HH:mm:ss} - %msg%n"
+    file: "%d{yyyy-MM-dd HH:mm:ss} [%thread] %-5level %logger{36} - %msg%n"
+  file:
+    name: logs/loan-service.log
+
+# Monitoring
+monitoring:
+  metrics:
+    enabled: true
+    export-interval: 30s
+  tracing:
+    enabled: true
+    sampling-rate: 0.1
+
+# Feature Flags
+features:
+  auto-approval: true
+  credit-bureau-integration: true
+  risk-assessment: true
+  document-verification: true
+  grace-period: true
+  early-payment-penalty: true
+  late-payment-fee: true
+  rescheduling: true
+  islamic-banking: false
+  multi-currency: false
+  compliance-reporting: true
+  regulatory-monitoring: true
+  audit-trail: true
+
+# Compliance Configuration
+compliance:
+  regulatory:
+    capital-adequacy-ratios:
+      CBN: 0.12
+      SEC: 0.10
+      NDIC: 0.15
+    liquidity-ratios:
+      CBN: 0.25
+      SEC: 0.20
+      NDIC: 0.30
+    reporting-deadlines:
+      DAILY: 1
+      WEEKLY: 7
+      MONTHLY: 15
+      QUARTERLY: 30
+      ANNUALLY: 90
+    mandatory-reports:
+      - "MONTHLY_PORTFOLIO_REPORT"
+      - "QUARTERLY_RISK_REPORT"
+      - "ANNUAL_COMPLIANCE_REPORT"
+    penalty-rates:
+      LATE_SUBMISSION: 0.01
+      INCOMPLETE_DATA: 0.005
+      NON_COMPLIANCE: 0.02
+  
+  reporting:
+    default-format: "PDF"
+    default-frequency: "MONTHLY"
+    retention-days: 2555
+    auto-generation: true
+    report-templates:
+      MONTHLY_PORTFOLIO_REPORT: "templates/monthly-portfolio-report.html"
+      QUARTERLY_RISK_REPORT: "templates/quarterly-risk-report.html"
+      ANNUAL_COMPLIANCE_REPORT: "templates/annual-compliance-report.html"
+    supported-formats:
+      - "PDF"
+      - "EXCEL"
+      - "CSV"
+      - "XML"
+  
+  audit:
+    enable-audit-trail: true
+    retention-days: 2555
+    auditable-entities:
+      - "LOAN"
+      - "APPLICATION"
+      - "PAYMENT"
+      - "PRODUCT"
+      - "COMPLIANCE_REPORT"
+    audit-levels:
+      LOW: "INFO"
+      MEDIUM: "WARN"
+      HIGH: "ERROR"
+      CRITICAL: "FATAL"
+    real-time-audit: true
+  
+  risk:
+    max-concentration-risk: 0.10
+    max-default-rate: 0.05
+    min-capital-adequacy-ratio: 0.12
+    min-liquidity-ratio: 0.25
+    sector-limits:
+      TECHNOLOGY: 0.20
+      MANUFACTURING: 0.15
+      RETAIL: 0.10
+      CONSTRUCTION: 0.05
+    geographic-limits:
+      LAGOS: 0.30
+      ABUJA: 0.20
+      KANO: 0.15
+      OTHER: 0.35

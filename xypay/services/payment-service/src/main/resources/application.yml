@@ -1,0 +1,78 @@
+server:
+  port: 8089
+
+spring:
+  application:
+    name: payment-service
+  datasource:
+    url: jdbc:postgresql://localhost:5432/paymentdb
+    username: postgres
+    password: postgres
+    driver-class-name: org.postgresql.Driver
+  jpa:
+    hibernate:
+      ddl-auto: update
+    show-sql: false
+    properties:
+      hibernate:
+        dialect: org.hibernate.dialect.PostgreSQLDialect
+  kafka:
+    bootstrap-servers: localhost:9092
+    consumer:
+      group-id: payment-service-group
+      auto-offset-reset: earliest
+    producer:
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.apache.kafka.common.serialization.StringSerializer
+  data:
+    redis:
+      host: localhost
+      port: 6379
+      timeout: 2000ms
+
+eureka:
+  client:
+    service-url:
+      defaultZone: http://localhost:8761/eureka/
+  instance:
+    prefer-ip-address: true
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: "*"
+  endpoint:
+    health:
+      show-details: always
+
+logging:
+  level:
+    "[com.xypay.payment]": DEBUG
+    "[org.springframework.kafka]": DEBUG
+
+# Payment Service Configuration
+payment:
+  providers:
+    visa:
+      api-url: https://api.visa.com/payments
+      api-key: ${VISA_API_KEY:test-key}
+    mastercard:
+      api-url: https://api.mastercard.com/payments
+      api-key: ${MASTERCARD_API_KEY:test-key}
+    mobile-money:
+      mtn:
+        api-url: https://api.mtn.com/mobile-money
+        api-key: ${MTN_API_KEY:test-key}
+      airtel:
+        api-url: https://api.airtel.com/mobile-money
+        api-key: ${AIRTEL_API_KEY:test-key}
+  limits:
+    daily-limit: 1000000.00
+    transaction-limit: 100000.00
+    monthly-limit: 5000000.00
+  fees:
+    card-payment: 0.025
+    mobile-money: 0.015
+    bill-payment: 0.01
+    qr-payment: 0.005

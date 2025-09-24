@@ -1,0 +1,127 @@
+server:
+  port: 8084
+
+spring:
+  application:
+    name: transaction-service
+  
+  datasource:
+    url: jdbc:postgresql://localhost:5432/transactiondb
+    username: postgres
+    password: postgres
+    driver-class-name: org.postgresql.Driver
+  
+  jpa:
+    hibernate:
+      ddl-auto: update
+    show-sql: false
+    properties:
+      hibernate:
+        dialect: org.hibernate.dialect.PostgreSQLDialect
+        format_sql: true
+    open-in-view: false
+  
+  kafka:
+    bootstrap-servers: localhost:9092
+    producer:
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.springframework.kafka.support.serializer.JsonSerializer
+      acks: all
+      retries: 3
+    consumer:
+      group-id: transaction-service-group
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      value-deserializer: org.springframework.kafka.support.serializer.JsonDeserializer
+      auto-offset-reset: earliest
+
+eureka:
+  client:
+    service-url:
+      defaultZone: http://localhost:8761/eureka/
+    register-with-eureka: true
+    fetch-registry: true
+  instance:
+    prefer-ip-address: true
+    instance-id: ${spring.application.name}:${server.port}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics,prometheus
+  endpoint:
+    health:
+      show-details: always
+
+logging:
+  level:
+    "com.xypay.transaction": DEBUG
+    "org.springframework.kafka": INFO
+  pattern:
+    console: "%d{yyyy-MM-dd HH:mm:ss} - %msg%n"
+    file: "%d{yyyy-MM-dd HH:mm:ss} [%thread] %-5level %logger{36} - %msg%n"
+
+# Transaction Service Configuration
+transaction:
+  validation:
+    max-single-transaction-amount: 50000
+    max-daily-transaction-amount: 100000
+    max-decimal-places: 4
+    max-exchange-rate-decimal-places: 8
+    duplicate-transaction-check-minutes: 5
+    reversal-allowed-days: 30
+    allowed-currencies:
+      - USD
+      - NGN
+      - EUR
+      - GBP
+      - JPY
+      - CAD
+      - AUD
+    [required-fields-for-external-transfers]:
+      - beneficiaryName
+      - beneficiaryAccountNumber
+      - beneficiaryBankCode
+    [required-fields-for-standing-instructions]:
+      - accountId
+      - amount
+      - transactionType
+      - frequency
+      - startDate
+
+  external-services:
+    swift:
+      [base-url]: https://swift-api.example.com
+      username: ${SWIFT_USERNAME:swift_user}
+      password: ${SWIFT_PASSWORD:swift_password}
+      timeout-seconds: 30
+      enabled: true
+    iso20022:
+      [base-url]: https://iso20022-api.example.com
+      username: ${ISO20022_USERNAME:iso_user}
+      password: ${ISO20022_PASSWORD:iso_password}
+      timeout-seconds: 30
+      enabled: true
+    ach:
+      [base-url]: https://ach-api.example.com
+      username: ${ACH_USERNAME:ach_user}
+      password: ${ACH_PASSWORD:ach_password}
+      timeout-seconds: 30
+      enabled: true
+    wire:
+      [base-url]: https://wire-api.example.com
+      username: ${WIRE_USERNAME:wire_user}
+      password: ${WIRE_PASSWORD:wire_password}
+      timeout-seconds: 30
+      enabled: true
+    payment-gateway:
+      [base-url]: https://payment-gateway.example.com
+      [api-key]: ${PAYMENT_GATEWAY_API_KEY:pg_api_key}
+      [secret-key]: ${PAYMENT_GATEWAY_SECRET_KEY:pg_secret_key}
+      timeout-seconds: 30
+      enabled: true
+    endpoints:
+      transaction-events: transaction-events
+      standing-instruction-events: standing-instruction-events
+      reconciliation-events: reconciliation-events
+      external-transfer-events: external-transfer-events
